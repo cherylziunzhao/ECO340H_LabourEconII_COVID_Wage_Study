@@ -9,7 +9,7 @@ This repository contains all files related to my independent, term-long research
 ## Data
 The dataset is compressed for upload due to GitHub size limits.
 
-- [datasets.zip](data/datasets.zip) (82 MB)
+- [`datasets.zip`](data/datasets.zip) (82 MB)
 
 Unzip before running analysis:
 ```bash
