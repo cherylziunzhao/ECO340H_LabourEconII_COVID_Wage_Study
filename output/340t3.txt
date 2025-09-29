@@ -1,0 +1,33 @@
+	(1)	(2)	(3)	(4)	(5)
+VARIABLES	hrlyearn	hrlyearn	hrlyearn	hrlyearn	hrlyearn
+					
+1.post_covid	1.075**	1.093**	1.279**	0.862**	0.942**
+	(0.0831)	(0.0764)	(0.152)	(0.106)	(0.0878)
+1.less_hs	-8.290**				
+	(1.035)				
+1.post_covid#1.less_hs	-1.172**				
+	(0.248)				
+1.hs_grad		-6.097**			
+		(0.727)			
+1.post_covid#1.hs_grad		-0.553**			
+		(0.125)			
+1.postsec			-2.681**		
+			(0.654)		
+1.post_covid#1.postsec			-0.695**		
+			(0.207)		
+1.bachelor				6.618**	
+				(0.767)	
+1.post_covid#1.bachelor				0.319	
+				(0.170)	
+1.graduate					11.80**
+					(1.169)
+1.post_covid#1.graduate					0.335
+					(0.236)
+Constant	24.08**	24.44**	24.28**	21.88**	22.49**
+	(1.944)	(2.101)	(2.357)	(1.949)	(1.921)
+					
+Observations	2,288,883	2,288,883	2,288,883	2,288,883	2,288,883
+R-squared	0.126	0.128	0.112	0.137	0.160
+FE	YES	YES	YES	YES	YES
+Robust standard errors in parentheses					
+** p<0.01, * p<0.05					

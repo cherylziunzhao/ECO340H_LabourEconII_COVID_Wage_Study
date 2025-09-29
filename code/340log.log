@@ -1,0 +1,558 @@
+---------------------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /Users/cherylz/Desktop/ECO340/340 THA/340log.log
+  log type:  text
+ opened on:  14 Apr 2024, 19:11:51
+
+. * Load data
+. use "1922lfs.dta", clear
+(Labour force survey, 2019, based to 2011 census population)
+
+. 
+. ******************************** PART1 *****************************************
+. * Generate dummy variables for the five educational groups
+. gen less_hs = (educ <= 1)
+
+. gen hs_grad = (educ == 2)
+
+. gen postsec = (educ == 3 | educ == 4)
+
+. gen bachelor = (educ == 5)
+
+. gen graduate = (educ == 6)
+
+. * Create a combined year-month numeric variable, e.g., 202003 for March 2020
+. gen ym = survyear*100 + survmnth
+
+. * Generate pre and post COVID-19 dummy
+. gen post_covid = ym >= 202003
+
+. 
+. * Dummy for living as couple
+. gen couple = (marstat == 1 | marstat == 2)
+
+. * Dummy for employed 
+. gen employed = (lfsstat == 1 | lfsstat == 2)
+
+. * Dummy for union membership 
+. gen union_member = (union == 1)
+
+. * Dummy for immigrant 
+. gen immigrant = (immig == 1 | immig == 2)
+
+. * Dummy for male 
+. gen male = (sex == 1)
+
+. 
+. preserve
+
+. * Collapse the data by education level and time relative to Covid
+. collapse (mean) hrlyearn couple employed union_member immigrant male, by(educ post_covid)
+
+. export excel using "340t1.xlsx", replace
+file 340t1.xlsx saved
+
+. 
+. ******************************** PART2 *****************************************
+. restore 
+
+. * Emperical Framework: Different groups with different education levels are treated in the same period when lock down took place in Canada.
+>  
+. * Dummy Variables for Year 
+. forvalues y = 2019/2022 {
+  2.     gen year_`y' = (survyear == `y')
+  3. }
+
+. * DID regression without clustering at age group level 
+. regress hrlyearn i.post_covid##i.less_hs employed union_member couple immigrant male i.year_* [aweight=fweight], robust
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 2288872)    =   28368.11
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1259
+                                                Root MSE          =     13.967
+
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.075219   .0687024    15.65   0.000     .9405643    1.209873
+         1.less_hs |  -8.289959   .0493483  -167.99   0.000     -8.38668   -8.193238
+                   |
+post_covid#less_hs |
+              1 1  |  -1.171995   .0607827   -19.28   0.000    -1.291127   -1.052863
+                   |
+          employed |          0  (omitted)
+      union_member |   3.717726   .0265809   139.86   0.000     3.665628    3.769823
+            couple |    6.90462   .0264637   260.91   0.000     6.852752    6.956488
+         immigrant |  -1.431731   .0330249   -43.35   0.000    -1.496459   -1.367004
+              male |   4.105819   .0260691   157.50   0.000     4.054724    4.156913
+       1.year_2019 |   -2.51445   .0760494   -33.06   0.000    -2.663504   -2.365396
+       1.year_2020 |  -1.836152   .0401352   -45.75   0.000    -1.914816   -1.757489
+       1.year_2021 |  -1.454091   .0375336   -38.74   0.000    -1.527655   -1.380526
+       1.year_2022 |          0  (omitted)
+             _cons |    24.0765   .0756851   318.11   0.000     23.92816    24.22484
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t2.xls", ctitle("`x'") se 2aster replace keep(1.post_covid 1.less_hs 1.post_covid#1.less_hs) addtext(FE, YES)
+340t2.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.hs_grad employed union_member couple immigrant male i.year_* [aweight=fweight], robust
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 2288872)    =   22593.31
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1277
+                                                Root MSE          =     13.953
+
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.092633   .0696091    15.70   0.000      .956202    1.229065
+         1.hs_grad |   -6.09726   .0438169  -139.15   0.000    -6.183139    -6.01138
+                   |
+post_covid#hs_grad |
+              1 1  |   -.553195   .0549414   -10.07   0.000    -.6608783   -.4455117
+                   |
+          employed |          0  (omitted)
+      union_member |    3.68612   .0265044   139.08   0.000     3.634172    3.738068
+            couple |   7.117414   .0263109   270.51   0.000     7.065846    7.168983
+         immigrant |  -1.545165    .032925   -46.93   0.000    -1.609697   -1.480634
+              male |   4.110126   .0260118   158.01   0.000     4.059144    4.161108
+       1.year_2019 |  -2.541392   .0758102   -33.52   0.000    -2.689977   -2.392807
+       1.year_2020 |  -1.832918   .0400241   -45.80   0.000    -1.911364   -1.754472
+       1.year_2021 |   -1.45089   .0374502   -38.74   0.000    -1.524291   -1.377489
+       1.year_2022 |          0  (omitted)
+             _cons |   24.43809    .076191   320.75   0.000     24.28876    24.58742
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t2.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.hs_grad 1.post_covid#1.hs_grad) addtext(FE, YES)
+340t2.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.postsec employed union_member couple immigrant male i.year_* [aweight=fweight], robust
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 2288872)    =   17247.14
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1116
+                                                Root MSE          =     14.081
+
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.279281   .0743954    17.20   0.000     1.133469    1.425094
+         1.postsec |  -2.680779   .0424357   -63.17   0.000    -2.763951   -2.597606
+                   |
+post_covid#postsec |
+              1 1  |  -.6949716   .0525995   -13.21   0.000    -.7980647   -.5918784
+                   |
+          employed |          0  (omitted)
+      union_member |   4.164186   .0264289   157.56   0.000     4.112386    4.215986
+            couple |   7.391869   .0265177   278.75   0.000     7.339895    7.443843
+         immigrant |  -1.634501   .0331471   -49.31   0.000    -1.699469   -1.569534
+              male |   3.906234   .0261304   149.49   0.000     3.855019    3.957449
+       1.year_2019 |  -2.508406   .0764356   -32.82   0.000    -2.658217   -2.358595
+       1.year_2020 |  -1.809457   .0403221   -44.88   0.000    -1.888487   -1.730427
+       1.year_2021 |    -1.4371    .037728   -38.09   0.000    -1.511046   -1.363155
+       1.year_2022 |          0  (omitted)
+             _cons |   24.27593   .0792585   306.29   0.000     24.12058    24.43127
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t2.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.postsec 1.post_covid#1.postsec) addtext(FE, YES)
+340t2.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.bachelor employed union_member couple immigrant male i.year_* [aweight=fweight], robust
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 2288872)    =   20552.06
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1374
+                                                Root MSE          =     13.875
+
+-------------------------------------------------------------------------------------
+                    |               Robust
+           hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+--------------------+----------------------------------------------------------------
+       1.post_covid |   .8618308   .0681316    12.65   0.000     .7282953    .9953663
+         1.bachelor |   6.618046   .0593159   111.57   0.000     6.501789    6.734303
+                    |
+post_covid#bachelor |
+               1 1  |    .319445   .0722324     4.42   0.000      .177872    .4610179
+                    |
+           employed |          0  (omitted)
+       union_member |   3.838151   .0263747   145.52   0.000     3.786458    3.889845
+             couple |   7.065967   .0261504   270.21   0.000     7.014713    7.117221
+          immigrant |  -1.902451   .0333182   -57.10   0.000    -1.967753   -1.837148
+               male |   4.262962    .026001   163.95   0.000     4.212002    4.313923
+        1.year_2019 |   -2.52094   .0754405   -33.42   0.000    -2.668801    -2.37308
+        1.year_2020 |  -1.840642   .0398695   -46.17   0.000    -1.918785     -1.7625
+        1.year_2021 |  -1.475281   .0373023   -39.55   0.000    -1.548392    -1.40217
+        1.year_2022 |          0  (omitted)
+              _cons |   21.87542   .0748619   292.21   0.000      21.7287    22.02215
+-------------------------------------------------------------------------------------
+
+. outreg2 using "340t2.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.bachelor 1.post_covid#1.bachelor) addtext(FE, YES)
+340t2.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.graduate employed union_member couple immigrant male i.year_* [aweight=fweight], robust
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 2288872)    =   21415.12
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1604
+                                                Root MSE          =     13.689
+
+-------------------------------------------------------------------------------------
+                    |               Robust
+           hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+--------------------+----------------------------------------------------------------
+       1.post_covid |     .94236   .0664229    14.19   0.000     .8121735    1.072547
+         1.graduate |    11.8028   .0983079   120.06   0.000     11.61012    11.99548
+                    |
+post_covid#graduate |
+               1 1  |   .3346459   .1180773     2.83   0.005     .1032184    .5660733
+                    |
+           employed |          0  (omitted)
+       union_member |   3.840374   .0259358   148.07   0.000     3.789541    3.891207
+             couple |   6.755404   .0258699   261.13   0.000       6.7047    6.806108
+          immigrant |  -2.313758   .0322778   -71.68   0.000    -2.377021   -2.250494
+               male |   4.025303   .0254907   157.91   0.000     3.975342    4.075264
+        1.year_2019 |  -2.416604   .0744532   -32.46   0.000     -2.56253   -2.270678
+        1.year_2020 |   -1.77107    .039324   -45.04   0.000    -1.848143   -1.693996
+        1.year_2021 |  -1.388932   .0368252   -37.72   0.000    -1.461108   -1.316755
+        1.year_2022 |          0  (omitted)
+              _cons |   22.48772     .07346   306.12   0.000     22.34374     22.6317
+-------------------------------------------------------------------------------------
+
+. outreg2 using "340t2.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.graduate 1.post_covid#1.graduate) addtext(FE, YES)
+340t2.xls
+dir : seeout
+
+. 
+. * DID regression with clustering at age group level 
+. regress hrlyearn i.post_covid##i.less_hs employed union_member couple immigrant male i.year_* [aweight=fweight], vce(cluster age_12)
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 11)         =   27319.48
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1259
+                                                Root MSE          =     13.967
+
+                                      (Std. err. adjusted for 12 clusters in age_12)
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.075219   .0831302    12.93   0.000     .8922503    1.258187
+         1.less_hs |  -8.289959   1.035072    -8.01   0.000    -10.56814    -6.01178
+                   |
+post_covid#less_hs |
+              1 1  |  -1.171995   .2483633    -4.72   0.001    -1.718639   -.6253512
+                   |
+          employed |          0  (omitted)
+      union_member |   3.717726   .4974896     7.47   0.000     2.622759    4.812693
+            couple |    6.90462   1.575598     4.38   0.001     3.436753    10.37249
+         immigrant |  -1.431731   .6925177    -2.07   0.063    -2.955952    .0924901
+              male |   4.105819   .3873102    10.60   0.000     3.253355    4.958283
+       1.year_2019 |   -2.51445   .1512468   -16.62   0.000    -2.847342   -2.181558
+       1.year_2020 |  -1.836152   .1376643   -13.34   0.000    -2.139149   -1.533155
+       1.year_2021 |  -1.454091    .106512   -13.65   0.000    -1.688522   -1.219659
+       1.year_2022 |          0  (omitted)
+             _cons |    24.0765   1.944013    12.38   0.000     19.79776    28.35524
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t3.xls", ctitle("`x'") se 2aster replace keep(1.post_covid 1.less_hs 1.post_covid#1.less_hs) addtext(FE, YES)
+340t3.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.hs_grad employed union_member couple immigrant male i.year_* [aweight=fweight], vce(cluster age_12)
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 11)         =    1484.03
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1277
+                                                Root MSE          =     13.953
+
+                                      (Std. err. adjusted for 12 clusters in age_12)
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.092633   .0764005    14.30   0.000      .924477     1.26079
+         1.hs_grad |   -6.09726   .7270835    -8.39   0.000     -7.69756    -4.49696
+                   |
+post_covid#hs_grad |
+              1 1  |   -.553195   .1251153    -4.42   0.001    -.8285718   -.2778182
+                   |
+          employed |          0  (omitted)
+      union_member |    3.68612   .5387796     6.84   0.000     2.500274    4.871966
+            couple |   7.117414   1.678047     4.24   0.001     3.424058    10.81077
+         immigrant |  -1.545165   .7355465    -2.10   0.060    -3.164092    .0737615
+              male |   4.110126   .3535251    11.63   0.000     3.332023     4.88823
+       1.year_2019 |  -2.541392   .1539175   -16.51   0.000    -2.880162   -2.202622
+       1.year_2020 |  -1.832918   .1564238   -11.72   0.000    -2.177205   -1.488632
+       1.year_2021 |   -1.45089     .10578   -13.72   0.000     -1.68371    -1.21807
+       1.year_2022 |          0  (omitted)
+             _cons |   24.43809   2.100598    11.63   0.000     19.81471    29.06148
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t3.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.hs_grad 1.post_covid#1.hs_grad) addtext(FE, YES)
+340t3.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.postsec employed union_member couple immigrant male i.year_* [aweight=fweight], vce(cluster age_12)
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 11)         =    1626.97
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1116
+                                                Root MSE          =     14.081
+
+                                      (Std. err. adjusted for 12 clusters in age_12)
+------------------------------------------------------------------------------------
+                   |               Robust
+          hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------------+----------------------------------------------------------------
+      1.post_covid |   1.279281    .151982     8.42   0.000      .944771    1.613791
+         1.postsec |  -2.680779    .653831    -4.10   0.002    -4.119851   -1.241707
+                   |
+post_covid#postsec |
+              1 1  |  -.6949716   .2072548    -3.35   0.006    -1.151136   -.2388068
+                   |
+          employed |          0  (omitted)
+      union_member |   4.164186   .5255715     7.92   0.000     3.007411    5.320961
+            couple |   7.391869   1.789676     4.13   0.002     3.452818    11.33092
+         immigrant |  -1.634501   .8162678    -2.00   0.071    -3.431095    .1620919
+              male |   3.906234     .35678    10.95   0.000     3.120967    4.691502
+       1.year_2019 |  -2.508406   .1642168   -15.27   0.000    -2.869844   -2.146967
+       1.year_2020 |  -1.809457   .1530782   -11.82   0.000     -2.14638   -1.472534
+       1.year_2021 |    -1.4371   .1068807   -13.45   0.000    -1.672343   -1.201857
+       1.year_2022 |          0  (omitted)
+             _cons |   24.27593   2.356572    10.30   0.000     19.08915    29.46271
+------------------------------------------------------------------------------------
+
+. outreg2 using "340t3.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.postsec 1.post_covid#1.postsec) addtext(FE, YES)
+340t3.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.bachelor employed union_member couple immigrant male i.year_* [aweight=fweight], vce(cluster age_12)
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 11)         =    2647.41
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1374
+                                                Root MSE          =     13.875
+
+                                       (Std. err. adjusted for 12 clusters in age_12)
+-------------------------------------------------------------------------------------
+                    |               Robust
+           hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+--------------------+----------------------------------------------------------------
+       1.post_covid |   .8618308   .1057019     8.15   0.000     .6291825    1.094479
+         1.bachelor |   6.618046   .7667127     8.63   0.000     4.930523    8.305569
+                    |
+post_covid#bachelor |
+               1 1  |    .319445    .170493     1.87   0.088    -.0558075    .6946975
+                    |
+           employed |          0  (omitted)
+       union_member |   3.838151   .4929085     7.79   0.000     2.753267    4.923036
+             couple |   7.065967   1.565326     4.51   0.001     3.620708    10.51123
+          immigrant |  -1.902451    .746247    -2.55   0.027    -3.544929    -.259972
+               male |   4.262962    .345492    12.34   0.000      3.50254    5.023385
+        1.year_2019 |   -2.52094   .1665793   -15.13   0.000    -2.887579   -2.154302
+        1.year_2020 |  -1.840642   .1513212   -12.16   0.000    -2.173698   -1.507587
+        1.year_2021 |  -1.475281   .1083802   -13.61   0.000    -1.713825   -1.236738
+        1.year_2022 |          0  (omitted)
+              _cons |   21.87542      1.949    11.22   0.000      17.5857    26.16514
+-------------------------------------------------------------------------------------
+
+. outreg2 using "340t3.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.bachelor 1.post_covid#1.bachelor) addtext(FE, YES)
+340t3.xls
+dir : seeout
+
+. regress hrlyearn i.post_covid##i.graduate employed union_member couple immigrant male i.year_* [aweight=fweight], vce(cluster age_12)
+(sum of wgt is 774,193,290)
+note: employed omitted because of collinearity.
+note: 1.year_2022 omitted because of collinearity.
+
+Linear regression                               Number of obs     =  2,288,883
+                                                F(10, 11)         =   10638.60
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1604
+                                                Root MSE          =     13.689
+
+                                       (Std. err. adjusted for 12 clusters in age_12)
+-------------------------------------------------------------------------------------
+                    |               Robust
+           hrlyearn | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+--------------------+----------------------------------------------------------------
+       1.post_covid |     .94236    .087806    10.73   0.000     .7491003     1.13562
+         1.graduate |    11.8028   1.169258    10.09   0.000     9.229283    14.37632
+                    |
+post_covid#graduate |
+               1 1  |   .3346459   .2356308     1.42   0.183     -.183974    .8532657
+                    |
+           employed |          0  (omitted)
+       union_member |   3.840374   .5078604     7.56   0.000     2.722581    4.958167
+             couple |   6.755404   1.573194     4.29   0.001     3.292828    10.21798
+          immigrant |  -2.313758   .7909162    -2.93   0.014    -4.054553   -.5729629
+               male |   4.025303   .3517665    11.44   0.000      3.25107    4.799536
+        1.year_2019 |  -2.416604   .1534953   -15.74   0.000    -2.754445   -2.078763
+        1.year_2020 |   -1.77107    .147883   -11.98   0.000    -2.096558   -1.445581
+        1.year_2021 |  -1.388932   .1086842   -12.78   0.000    -1.628144   -1.149719
+        1.year_2022 |          0  (omitted)
+              _cons |   22.48772   1.920953    11.71   0.000     18.25973    26.71571
+-------------------------------------------------------------------------------------
+
+. outreg2 using "340t3.xls", ctitle("`x'") se 2aster append keep(1.post_covid 1.graduate 1.post_covid#1.graduate) addtext(FE, YES)
+340t3.xls
+dir : seeout
+
+. 
+. ******************************** PART3 *****************************************
+. * Generate a new categorical variable based on existing dummies and label them
+. gen educ_cat = .
+(4,625,775 missing values generated)
+
+. replace educ_cat = 1 if less_hs == 1
+(750,898 real changes made)
+
+. replace educ_cat = 2 if hs_grad == 1
+(933,649 real changes made)
+
+. replace educ_cat = 3 if postsec == 1
+(1,838,788 real changes made)
+
+. replace educ_cat = 4 if bachelor == 1
+(748,009 real changes made)
+
+. replace educ_cat = 5 if graduate == 1
+(354,431 real changes made)
+
+. label define educ_cat 1 "Less than High School" 2 "High School Graduate" 3 "Post-Secondary" 4 "Bachelor's" 5 "Graduate"
+
+. label values educ_cat educ_cat
+
+. * Convert `ym` to a date variable to make it easier to subset the data
+. gen date = ym(survyear, survmnth)
+
+. format date %tm
+
+. 
+. * Subset the data to include only observations from November 2019 to January 2022
+. gen include_period = inrange(date, ym(2019,11), ym(2022,1))
+
+. save 340new.dta, replace
+file 340new.dta saved
+
+. 
+. * Collapse the data within this period 
+. collapse (mean) hrlyearn if include_period, by(date educ_cat) 
+
+. * Plot the results for the selected period
+. twoway (connected hrlyearn date if educ_cat == 1, mcolor(black) msymbol(O)) ///
+>        (connected hrlyearn date if educ_cat == 2, mcolor(blue) msymbol(T)) ///
+>        (connected hrlyearn date if educ_cat == 3, mcolor(red) msymbol(S)) ///
+>        (connected hrlyearn date if educ_cat == 4, mcolor(orange) msymbol(D)) ///
+>        (connected hrlyearn date if educ_cat == 5, mcolor(purple) msymbol(d)) ///
+>        , xlabel(, grid valuelabel angle(45)) ylabel(, grid) legend(order(1 "Less than High School" 2 "High School Graduate" 3 "Post-Seconda
+> ry" 4 "Bachelor's" 5 "Graduate") rows(1) position(12) size(small)) title("Hourly Earnings Trends by Education Level (2019–2022)") xtitle("T
+> ime") ytitle("Average Hourly Earnings") 
+
+. 
+. graph export "340g1.pdf", replace
+file /Users/cherylz/Desktop/ECO340/340 THA/340g1.pdf saved as PDF format
+
+. 
+. ******************************** PART4 *****************************************
+. * Male
+. use "340new.dta", clear
+(Labour force survey, 2019, based to 2011 census population)
+
+. collapse (mean) hrlyearn if include_period, by(date educ_cat sex) 
+
+. keep if sex == 1
+(135 observations deleted)
+
+. * Plot the results for the selected period
+. twoway (connected hrlyearn date if educ_cat == 1, mcolor(black) msymbol(O)) ///
+>        (connected hrlyearn date if educ_cat == 2, mcolor(blue) msymbol(T)) ///
+>        (connected hrlyearn date if educ_cat == 3, mcolor(red) msymbol(S)) ///
+>        (connected hrlyearn date if educ_cat == 4, mcolor(orange) msymbol(D)) ///
+>        (connected hrlyearn date if educ_cat == 5, mcolor(purple) msymbol(d)) ///
+>        , xlabel(, grid valuelabel angle(45)) ylabel(, grid) legend(order(1 "Less than High School" 2 "High School Graduate" 3 "Post-Seconda
+> ry" 4 "Bachelor's" 5 "Graduate") rows(1) position(12) size(small)) title("Impact on Earnings For Male") xtitle("Time") ytitle("Average Hour
+> ly Earnings") name(g1, replace)
+
+. graph export "340g2.pdf", replace
+file /Users/cherylz/Desktop/ECO340/340 THA/340g2.pdf saved as PDF format
+
+. * Female
+. use "340new.dta", clear
+(Labour force survey, 2019, based to 2011 census population)
+
+. collapse (mean) hrlyearn if include_period, by(date educ_cat sex) 
+
+. keep if sex == 2
+(135 observations deleted)
+
+. * Plot the results for the selected period
+. twoway (connected hrlyearn date if educ_cat == 1, mcolor(black) msymbol(O)) ///
+>        (connected hrlyearn date if educ_cat == 2, mcolor(blue) msymbol(T)) ///
+>        (connected hrlyearn date if educ_cat == 3, mcolor(red) msymbol(S)) ///
+>        (connected hrlyearn date if educ_cat == 4, mcolor(orange) msymbol(D)) ///
+>        (connected hrlyearn date if educ_cat == 5, mcolor(purple) msymbol(d)) ///
+>        , xlabel(, grid valuelabel angle(45)) ylabel(, grid) legend(order(1 "Less than High School" 2 "High School Graduate" 3 "Post-Seconda
+> ry" 4 "Bachelor's" 5 "Graduate") rows(1) position(12) size(small)) title("Impact on Earnings For Female") xtitle("Time") ytitle("Average Ho
+> urly Earnings") name(g2, replace)
+
+. graph export "340g3.pdf", replace
+file /Users/cherylz/Desktop/ECO340/340 THA/340g3.pdf saved as PDF format
+
+. * Combine the two graphs above into one
+. net install grc1leg,from( http://www.stata.com/users/vwiggins/)
+checking grc1leg consistency and verifying not already installed...
+all files already exist and are up to date.
+
+. grc1leg g1 g2 , legendfrom(g1) title("Gender-Specific Earnings by Education: A Comparative View (2019-2022)")
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /Users/cherylz/Desktop/ECO340/340 THA/340log.log
+  log type:  text
+ closed on:  14 Apr 2024, 19:15:53
+---------------------------------------------------------------------------------------------------------------------------------------------
