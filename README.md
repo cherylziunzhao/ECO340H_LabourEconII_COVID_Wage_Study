@@ -6,10 +6,15 @@ This repository contains all files related to my independent, term-long research
 - [`340paper.pdf`](paper/340paper.pdf): Final research paper (~2,000 words)
 - [`340paper.docx`](paper/340paper.docx): Editable version
 
-## 📊 Data
-- [`1922lfs.dta`](data/1922lfs.dta): Original dataset (Labour Force Survey, 2019–2022)
-- [`340new.dta`](data/340new.dta): Cleaned dataset
-- [`THA_data/`](data/THA_data/): Additional data files
+## Data
+The dataset is compressed for upload due to GitHub size limits.
+
+- [datasets.zip](data/datasets.zip) (82 MB)
+
+Unzip before running analysis:
+```bash
+unzip data/datasets.zip -d data/
+```
 
 ## 💻 Code
 - [`340do.do`](code/340do.do): STATA script for data cleaning, analysis, and figure generation
